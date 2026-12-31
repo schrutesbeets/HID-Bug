@@ -259,6 +259,7 @@ public struct ExpandedAgendaView: View {
                     Text(timeRange(for: row.event))
                         .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                         .monospacedDigit()
+                        .lineLimit(1)
                         .foregroundStyle(.secondary)
 
                     if row.isLate {
@@ -345,9 +346,10 @@ public struct ExpandedAgendaView: View {
             Text("\(slot.durationMinutes)m break")
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(palette.onBreak)
-            Text("· \(TimeZoneFormatter.timeString(for: slot.startDate, timeZone: viewModel.timeZone))–\(TimeZoneFormatter.timeString(for: slot.endDate, timeZone: viewModel.timeZone))")
+            Text("· \(TimeZoneFormatter.timeRangeString(from: slot.startDate, to: slot.endDate, timeZone: viewModel.timeZone))")
                 .font(.system(size: 10.5, design: .monospaced))
                 .monospacedDigit()
+                .lineLimit(1)
                 .foregroundStyle(.primary.opacity(0.75))
             Spacer()
             if slot.isActive {
@@ -402,8 +404,6 @@ public struct ExpandedAgendaView: View {
     }
 
     private func timeRange(for event: CalendarEvent) -> String {
-        let start = TimeZoneFormatter.timeString(for: event.startDate, timeZone: viewModel.timeZone)
-        let end = TimeZoneFormatter.timeString(for: event.endDate, timeZone: viewModel.timeZone)
-        return "\(start)–\(end)"
+        TimeZoneFormatter.timeRangeString(from: event.startDate, to: event.endDate, timeZone: viewModel.timeZone)
     }
 }

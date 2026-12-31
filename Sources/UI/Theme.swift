@@ -177,9 +177,29 @@ public enum TimeZoneFormatter {
 
     public static func timeString(for date: Date, timeZone: TimeZone) -> String {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
-        formatter.dateFormat = "HH:mm"
+        formatter.dateFormat = "h:mm a"
         return formatter.string(from: date)
+    }
+
+    public static func timeRangeString(from startDate: Date, to endDate: Date, timeZone: TimeZone) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let startIsAM = calendar.component(.hour, from: startDate) < 12
+        let endIsAM = calendar.component(.hour, from: endDate) < 12
+
+        let endFormatter = DateFormatter()
+        endFormatter.locale = Locale(identifier: "en_US_POSIX")
+        endFormatter.timeZone = timeZone
+        endFormatter.dateFormat = "h:mm a"
+
+        let startFormatter = DateFormatter()
+        startFormatter.locale = Locale(identifier: "en_US_POSIX")
+        startFormatter.timeZone = timeZone
+        startFormatter.dateFormat = (startIsAM == endIsAM) ? "h:mm" : "h:mm a"
+
+        return "\(startFormatter.string(from: startDate))–\(endFormatter.string(from: endDate))"
     }
 
     public static func headerDateString(for date: Date, timeZone: TimeZone) -> String {
