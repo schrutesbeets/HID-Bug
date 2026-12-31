@@ -35,7 +35,7 @@ let package = Package(
         ),
         .testTarget(
             name: "HIDBugTests",
-            dependencies: ["HIDBugCore", "HIDBugProviders"],
+            dependencies: ["HIDBugCore", "HIDBugProviders", "HIDBugUI"],
             path: "Tests/HIDBugTests"
         )
     ]
