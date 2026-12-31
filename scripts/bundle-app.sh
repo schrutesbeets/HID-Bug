@@ -7,6 +7,7 @@ BUNDLE_DIR="${ROOT_DIR}/${APP_NAME}.app"
 CONTENTS_DIR="${BUNDLE_DIR}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
 RESOURCES_DIR="${CONTENTS_DIR}/Resources"
+ICON_SRC="${ROOT_DIR}/Resources/AppIcon.icns"
 
 cd "${ROOT_DIR}"
 
@@ -19,12 +20,18 @@ if [[ ! -x "${BIN_PATH}" ]]; then
     exit 1
 fi
 
+if [[ ! -f "${ICON_SRC}" ]]; then
+    echo "Generating ${APP_NAME} app icon..."
+    swift "${ROOT_DIR}/scripts/generate-icon.swift"
+fi
+
 echo "Assembling ${APP_NAME}.app..."
 rm -rf "${BUNDLE_DIR}"
 mkdir -p "${MACOS_DIR}" "${RESOURCES_DIR}"
 
 cp "${BIN_PATH}" "${MACOS_DIR}/${APP_NAME}"
 chmod +x "${MACOS_DIR}/${APP_NAME}"
+cp "${ICON_SRC}" "${RESOURCES_DIR}/AppIcon.icns"
 
 cat > "${CONTENTS_DIR}/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -37,6 +44,8 @@ cat > "${CONTENTS_DIR}/Info.plist" <<'PLIST'
     <string>HID Bug</string>
     <key>CFBundleExecutable</key>
     <string>HIDBug</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>com.hidbug.app</string>
     <key>CFBundleInfoDictionaryVersion</key>
