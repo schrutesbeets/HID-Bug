@@ -51,30 +51,38 @@ public struct ThemePalette: Sendable {
     public var isDark: Bool { colorScheme == .dark }
 
     // Surface & border tokens
+    public var surfaceScrim: Color {
+        isDark ? Color(hex: "#15161A").opacity(0.80) : Color(hex: "#F8F9FB").opacity(0.84)
+    }
+
+    public var pillScrim: Color {
+        isDark ? Color(hex: "#15161A").opacity(0.82) : Color(hex: "#F8F9FB").opacity(0.86)
+    }
+
     public var pillBorder: Color {
-        isDark ? Color.white.opacity(0.16) : Color.black.opacity(0.14)
+        isDark ? Color.white.opacity(0.20) : Color.black.opacity(0.16)
     }
 
     public var panelBorder: Color {
-        isDark ? Color.white.opacity(0.14) : Color.black.opacity(0.12)
+        isDark ? Color.white.opacity(0.18) : Color.black.opacity(0.14)
     }
 
     public var cardBackground: Color {
-        isDark ? Color.white.opacity(0.055) : Color.black.opacity(0.04)
+        isDark ? Color.white.opacity(0.075) : Color.black.opacity(0.045)
     }
 
     public var cardHoverBackground: Color {
-        isDark ? Color.white.opacity(0.09) : Color.black.opacity(0.07)
+        isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.08)
     }
 
     public var subtleDivider: Color {
-        isDark ? Color.white.opacity(0.09) : Color.black.opacity(0.09)
+        isDark ? Color.white.opacity(0.12) : Color.black.opacity(0.10)
     }
 
     // Status tokens
     public var inMeeting: Color { isDark ? Color(hex: "#2EB67D") : Color(hex: "#007A5A") }
     public var endingSoon: Color { isDark ? Color(hex: "#F5B82E") : Color(hex: "#C07A00") }
-    public var onBreak: Color { isDark ? Color(hex: "#36C5F0") : Color(hex: "#0B7FA6") }
+    public var onBreak: Color { isDark ? Color(hex: "#56D3F7") : Color(hex: "#0B7FA6") }
     public var late: Color { isDark ? Color(hex: "#FF5C75") : Color(hex: "#C81E45") }
     public var overlap: Color { isDark ? Color(hex: "#FF8A4C") : Color(hex: "#C24E12") }
     public var done: Color { isDark ? Color(hex: "#78D6A7") : Color(hex: "#197A4D") }
@@ -127,6 +135,23 @@ public struct VisualEffectBackground: NSViewRepresentable {
         nsView.material = material
         nsView.blendingMode = blendingMode
         nsView.state = .active
+    }
+}
+
+public struct HUDSurfaceBackground: View {
+    public let palette: ThemePalette
+    public let isPill: Bool
+
+    public init(palette: ThemePalette, isPill: Bool = false) {
+        self.palette = palette
+        self.isPill = isPill
+    }
+
+    public var body: some View {
+        ZStack {
+            VisualEffectBackground(material: .popover, blendingMode: .behindWindow)
+            isPill ? palette.pillScrim : palette.surfaceScrim
+        }
     }
 }
 

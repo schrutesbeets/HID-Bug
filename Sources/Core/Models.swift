@@ -179,6 +179,15 @@ public enum ProviderSyncError: Error, Sendable, Equatable, LocalizedError {
         return false
     }
 
+    public var isAuthRequired: Bool {
+        switch self {
+        case .authRequired, .tokenRefreshFailed:
+            return true
+        default:
+            return false
+        }
+    }
+
     public var errorDescription: String? {
         userMessage
     }
@@ -279,6 +288,7 @@ public enum HUDMode: String, Sendable, Equatable {
 
 public enum CalendarSourceType: String, Codable, CaseIterable, Identifiable, Sendable {
     case demo
+    case googleWebSession
     case googleOAuth
     case icsFeed
 
@@ -288,6 +298,8 @@ public enum CalendarSourceType: String, Codable, CaseIterable, Identifiable, Sen
         switch self {
         case .demo:
             return "Demo Preview"
+        case .googleWebSession:
+            return "Google Calendar (Web)"
         case .googleOAuth:
             return "Google Calendar"
         case .icsFeed:

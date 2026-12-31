@@ -33,7 +33,7 @@ public struct ExpandedAgendaView: View {
 
             footerBar
         }
-        .background(VisualEffectBackground(material: .hudWindow, blendingMode: .behindWindow))
+        .background(HUDSurfaceBackground(palette: palette))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -153,7 +153,17 @@ public struct ExpandedAgendaView: View {
             }
 
             HStack(spacing: 8) {
-                if error.isWorkspaceBlock {
+                if viewModel.settings.calendarSource == .googleWebSession && error.isAuthRequired {
+                    Button {
+                        viewModel.openGoogleWebSignIn()
+                    } label: {
+                        Label("Sign In", systemImage: "globe")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(palette.accent)
+                    .controlSize(.small)
+                } else if error.isWorkspaceBlock {
                     Button {
                         viewModel.switchToICSFallback()
                     } label: {
@@ -249,7 +259,7 @@ public struct ExpandedAgendaView: View {
                     Text(timeRange(for: row.event))
                         .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                         .monospacedDigit()
-                        .foregroundStyle(row.isPast ? .tertiary : .secondary)
+                        .foregroundStyle(.secondary)
 
                     if row.isLate {
                         tagPill("LATE", color: palette.late)
@@ -293,13 +303,19 @@ public struct ExpandedAgendaView: View {
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .foregroundStyle(row.isActive || row.isLate ? Color.white : palette.accent)
+                    .foregroundStyle(row.isActive || row.isLate ? Color.white : (palette.isDark ? Color.white.opacity(0.92) : palette.accent))
                     .background(
                         row.isActive || row.isLate
                             ? (row.isLate ? palette.late : palette.accent)
-                            : palette.accent.opacity(palette.isDark ? 0.18 : 0.12)
+                            : palette.accent.opacity(palette.isDark ? 0.24 : 0.15)
                     )
                     .clipShape(Capsule())
+                    .overlay {
+                        if !(row.isActive || row.isLate) {
+                            Capsule()
+                                .strokeBorder(palette.accent.opacity(palette.isDark ? 0.35 : 0.25), lineWidth: 0.75)
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
                 .help("Join Google Meet")
@@ -318,7 +334,7 @@ public struct ExpandedAgendaView: View {
                     .strokeBorder(stripeColor.opacity(0.45), lineWidth: 1)
             }
         }
-        .opacity(row.isPast ? 0.68 : 1.0)
+        .opacity(row.isPast ? 0.78 : 1.0)
     }
 
     private func breakChipView(_ slot: BreakSlot) -> some View {
@@ -332,7 +348,7 @@ public struct ExpandedAgendaView: View {
             Text("· \(TimeZoneFormatter.timeString(for: slot.startDate, timeZone: viewModel.timeZone))–\(TimeZoneFormatter.timeString(for: slot.endDate, timeZone: viewModel.timeZone))")
                 .font(.system(size: 10.5, design: .monospaced))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary.opacity(0.75))
             Spacer()
             if slot.isActive {
                 tagPill("NOW", color: palette.onBreak)
@@ -340,11 +356,11 @@ public struct ExpandedAgendaView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
-        .background(palette.onBreak.opacity(palette.isDark ? 0.13 : 0.09))
+        .background(palette.onBreak.opacity(palette.isDark ? 0.17 : 0.11))
         .clipShape(Capsule())
         .overlay {
             Capsule()
-                .strokeBorder(palette.onBreak.opacity(slot.isActive ? 0.5 : 0.22), lineWidth: 1)
+                .strokeBorder(palette.onBreak.opacity(slot.isActive ? 0.5 : 0.30), lineWidth: 1)
         }
     }
 
@@ -367,7 +383,7 @@ public struct ExpandedAgendaView: View {
             if let synced = viewModel.lastSyncedAt {
                 Text("· Synced \(TimeZoneFormatter.timeString(for: synced, timeZone: viewModel.timeZone))")
                     .font(.system(size: 10.5, design: .monospaced))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
 
             Spacer()

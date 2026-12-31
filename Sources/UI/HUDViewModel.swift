@@ -38,6 +38,7 @@ public final class HUDViewModel: ObservableObject {
     private var cancellables: Set<AnyCancellable> = []
 
     private let googleProvider: GoogleOAuthProvider
+    private let webSessionProvider: GoogleWebSessionProvider
     private let icsProvider: ICSFeedProvider
 
     public init(
@@ -52,6 +53,7 @@ public final class HUDViewModel: ObservableObject {
         self.timeZone = tz
         self.lastDayKey = MeetingEngine.dayKey(for: now, timeZone: tz)
         self.googleProvider = GoogleOAuthProvider(secrets: secrets)
+        self.webSessionProvider = GoogleWebSessionProvider()
         self.icsProvider = ICSFeedProvider(
             secrets: secrets,
             ownerEmailProvider: { nil }
@@ -289,6 +291,8 @@ public final class HUDViewModel: ObservableObject {
                 if joinedMeetingIDs.isEmpty {
                     joinedMeetingIDs.insert(DemoDataGenerator.activeMeetingID)
                 }
+            case .googleWebSession:
+                events = try await webSessionProvider.fetchEvents(from: fetchStart, to: fetchEnd)
             case .googleOAuth:
                 events = try await googleProvider.fetchEvents(from: fetchStart, to: fetchEnd)
             case .icsFeed:
@@ -311,6 +315,26 @@ public final class HUDViewModel: ObservableObject {
             syncError = .networkError(error.localizedDescription)
             recomputeSnapshot()
         }
+    }
+
+    public func openGoogleWebSignIn() {
+        settingsNotice = nil
+        syncError = nil
+        webSessionProvider.openSignInWindow(
+            hideFromScreenSharing: settings.hideFromScreenSharing
+        ) { [weak self] events in
+            guard let self else { return }
+            self.settings.calendarSource = .googleWebSession
+            self.cachedEvents = events
+            self.syncError = nil
+            self.lastSyncedAt = Date()
+            self.settingsNotice = "Google Calendar (Web) synced \(events.count) event\(events.count == 1 ? "" : "s")."
+            self.recomputeSnapshot()
+        }
+    }
+
+    public func applyStealthToAuxiliaryWindows(_ hide: Bool) {
+        webSessionProvider.applyStealth(hide)
     }
 
     public func connectGoogleOAuth() async {
@@ -390,6 +414,9 @@ public final class HUDViewModel: ObservableObject {
 
     public func disconnectAndClearCredentials() {
         secrets.deleteAll()
+        Task { [webSessionProvider] in
+            await webSessionProvider.clearSession()
+        }
         googleClientIDInput = ""
         googleClientSecretInput = ""
         icsURLInput = ""
@@ -435,6 +462,10 @@ public final class HUDViewModel: ObservableObject {
 
     public var isGoogleConnected: Bool {
         googleProvider.isConfigured
+    }
+
+    public var isWebSessionActive: Bool {
+        settings.calendarSource == .googleWebSession
     }
 
     public var hasSavedICSURL: Bool {
