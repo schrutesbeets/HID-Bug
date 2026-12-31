@@ -1,0 +1,166 @@
+import AppKit
+import HIDBugCore
+import SwiftUI
+
+public extension Color {
+    init(hex: String) {
+        let cleaned = hex
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "#", with: "")
+
+        var rgb: UInt64 = 0
+        guard Scanner(string: cleaned).scanHexInt64(&rgb) else {
+            self = Color(red: 0.48, green: 0.25, blue: 0.62)
+            return
+        }
+
+        let r, g, b: Double
+        if cleaned.count == 6 {
+            r = Double((rgb >> 16) & 0xFF) / 255.0
+            g = Double((rgb >> 8) & 0xFF) / 255.0
+            b = Double(rgb & 0xFF) / 255.0
+        } else {
+            r = 0.48; g = 0.25; b = 0.62
+        }
+        self = Color(red: r, green: g, blue: b)
+    }
+
+    func toHexString() -> String {
+        let nsColor = NSColor(self).usingColorSpace(.sRGB) ?? NSColor(red: 0.38, green: 0.12, blue: 0.41, alpha: 1.0)
+        let r = Int(round(max(0, min(1, nsColor.redComponent)) * 255))
+        let g = Int(round(max(0, min(1, nsColor.greenComponent)) * 255))
+        let b = Int(round(max(0, min(1, nsColor.blueComponent)) * 255))
+        return String(format: "#%02X%02X%02X", r, g, b)
+    }
+}
+
+public struct ThemePalette: Sendable {
+    public let colorScheme: ColorScheme
+    public let accent: Color
+
+    public init(colorScheme: ColorScheme, preset: AccentPreset, customHex: String) {
+        self.colorScheme = colorScheme
+        switch preset {
+        case .custom:
+            self.accent = Color(hex: customHex)
+        default:
+            self.accent = Color(hex: colorScheme == .dark ? preset.hexDark : preset.hexLight)
+        }
+    }
+
+    public var isDark: Bool { colorScheme == .dark }
+
+    // Surface & border tokens
+    public var pillBorder: Color {
+        isDark ? Color.white.opacity(0.16) : Color.black.opacity(0.14)
+    }
+
+    public var panelBorder: Color {
+        isDark ? Color.white.opacity(0.14) : Color.black.opacity(0.12)
+    }
+
+    public var cardBackground: Color {
+        isDark ? Color.white.opacity(0.055) : Color.black.opacity(0.04)
+    }
+
+    public var cardHoverBackground: Color {
+        isDark ? Color.white.opacity(0.09) : Color.black.opacity(0.07)
+    }
+
+    public var subtleDivider: Color {
+        isDark ? Color.white.opacity(0.09) : Color.black.opacity(0.09)
+    }
+
+    // Status tokens
+    public var inMeeting: Color { isDark ? Color(hex: "#2EB67D") : Color(hex: "#007A5A") }
+    public var endingSoon: Color { isDark ? Color(hex: "#F5B82E") : Color(hex: "#C07A00") }
+    public var onBreak: Color { isDark ? Color(hex: "#36C5F0") : Color(hex: "#0B7FA6") }
+    public var late: Color { isDark ? Color(hex: "#FF5C75") : Color(hex: "#C81E45") }
+    public var overlap: Color { isDark ? Color(hex: "#FF8A4C") : Color(hex: "#C24E12") }
+    public var done: Color { isDark ? Color(hex: "#78D6A7") : Color(hex: "#197A4D") }
+    public var error: Color { isDark ? Color(hex: "#FF6B6B") : Color(hex: "#C62828") }
+
+    public func statusColor(for state: HUDState) -> Color {
+        switch state {
+        case .inMeeting(_, _, let isEndingSoon):
+            return isEndingSoon ? endingSoon : inMeeting
+        case .betweenMeetings:
+            return accent
+        case .onBreak:
+            return onBreak
+        case .late:
+            return late
+        case .overlap:
+            return overlap
+        case .doneForToday:
+            return done
+        case .noMeetings:
+            return .secondary
+        case .error:
+            return error
+        }
+    }
+}
+
+public struct VisualEffectBackground: NSViewRepresentable {
+    public let material: NSVisualEffectView.Material
+    public let blendingMode: NSVisualEffectView.BlendingMode
+
+    public init(
+        material: NSVisualEffectView.Material = .hudWindow,
+        blendingMode: NSVisualEffectView.BlendingMode = .behindWindow
+    ) {
+        self.material = material
+        self.blendingMode = blendingMode
+    }
+
+    public func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = material
+        view.blendingMode = blendingMode
+        view.state = .active
+        view.wantsLayer = true
+        return view
+    }
+
+    public func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        nsView.material = material
+        nsView.blendingMode = blendingMode
+        nsView.state = .active
+    }
+}
+
+public enum TimeZoneFormatter {
+    public static func badgeText(for timeZone: TimeZone, at date: Date = Date()) -> String {
+        let abbr = timeZone.abbreviation(for: date) ?? "TZ"
+        let shortName = timeZone.identifier.components(separatedBy: "/").last?
+            .replacingOccurrences(of: "_", with: " ") ?? timeZone.identifier
+        return "\(abbr) · \(shortName)"
+    }
+
+    public static func offsetText(for timeZone: TimeZone, at date: Date = Date()) -> String {
+        let seconds = timeZone.secondsFromGMT(for: date)
+        let sign = seconds >= 0 ? "+" : "-"
+        let absSeconds = abs(seconds)
+        let hours = absSeconds / 3600
+        let minutes = (absSeconds % 3600) / 60
+        if minutes == 0 {
+            return "GMT\(sign)\(hours)"
+        }
+        return String(format: "GMT%@%d:%02d", sign, hours, minutes)
+    }
+
+    public static func timeString(for date: Date, timeZone: TimeZone) -> String {
+        let formatter = DateFormatter()
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "HH:mm"
+        return formatter.string(from: date)
+    }
+
+    public static func headerDateString(for date: Date, timeZone: TimeZone) -> String {
+        let formatter = DateFormatter()
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "EEE, MMM d"
+        return formatter.string(from: date)
+    }
+}

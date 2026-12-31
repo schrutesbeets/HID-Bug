@@ -1,0 +1,30 @@
+# Swift / Xcode build artifacts
+.build/
+.swiftpm/
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+
+# Bundled macOS app
+*.app
+*.app/
+dist/
+
+# macOS metadata
+.DS_Store
+
+# Environment and secret files
+.env
+.env*
+.env*.local
+.env.production
+!.env.example
+
+# Credentials, keys, and local calendar exports
+*.ics
+*.key
+*.pem
+*.p12
+*credentials*.json
+*client_secret*.json
+secrets.*
