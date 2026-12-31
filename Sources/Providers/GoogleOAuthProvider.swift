@@ -285,6 +285,11 @@ public final class GoogleOAuthProvider: CalendarProvider, @unchecked Sendable {
         guard !trimmedID.isEmpty else {
             throw ProviderSyncError.invalidConfiguration("Enter a Google OAuth Desktop Client ID first.")
         }
+        guard trimmedID.lowercased().hasSuffix(".apps.googleusercontent.com") else {
+            throw ProviderSyncError.invalidConfiguration(
+                "Desktop Client ID must end with .apps.googleusercontent.com (from Google Cloud Console). For work Okta SSO without OAuth setup, use Google Calendar Web Sign-In."
+            )
+        }
 
         let trimmedSecret = clientSecret?.trimmingCharacters(in: .whitespacesAndNewlines)
         try secrets.set(trimmedID, for: .googleClientID)

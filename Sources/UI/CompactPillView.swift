@@ -63,7 +63,7 @@ public struct CompactPillView: View {
         .frame(maxWidth: .infinity)
         .background {
             ZStack {
-                VisualEffectBackground(material: .hudWindow, blendingMode: .behindWindow)
+                HUDSurfaceBackground(palette: palette, isPill: true)
                 if tintStrength(for: snapshot.state) > 0 {
                     statusColor.opacity(tintStrength(for: snapshot.state))
                 }

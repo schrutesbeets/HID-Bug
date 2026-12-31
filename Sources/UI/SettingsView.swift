@@ -70,7 +70,7 @@ public struct SettingsView: View {
                 .padding(12)
             }
         }
-        .background(VisualEffectBackground(material: .hudWindow, blendingMode: .behindWindow))
+        .background(HUDSurfaceBackground(palette: palette))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -241,6 +241,40 @@ public struct SettingsView: View {
 
     private var calendarConnectionSection: some View {
         sectionCard("Calendar Connection") {
+            // Option 4: Embedded Web Session (Okta / SSO friendly)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Google Calendar Web Sign-In (Okta / SSO)")
+                        .font(.system(size: 11.5, weight: .semibold))
+                    Spacer()
+                    if viewModel.isWebSessionActive {
+                        Text("Active")
+                            .font(.system(size: 9.5, weight: .bold))
+                            .foregroundStyle(palette.inMeeting)
+                    }
+                }
+
+                Button {
+                    viewModel.openGoogleWebSignIn()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "globe")
+                        Text(viewModel.isWebSessionActive ? "Open Calendar Window" : "Sign In with Google / Okta")
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(palette.accent)
+                .controlSize(.small)
+
+                Text("Uses an embedded browser window so Okta SSO works without Google Cloud OAuth setup or secret .ics URLs.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Divider().overlay(palette.subtleDivider)
+
             // Primary: Google OAuth 2.0 + PKCE
             VStack(alignment: .leading, spacing: 6) {
                 HStack {

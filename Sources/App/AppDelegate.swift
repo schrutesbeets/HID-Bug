@@ -57,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         viewModel.onSharingTypeChanged = { [weak self] hide in
             self?.panel.applyStealth(hide)
+            self?.viewModel.applyStealthToAuxiliaryWindows(hide)
         }
         viewModel.onAppearanceChanged = { [weak self] appearance in
             self?.panel.applyAppearance(appearance)
@@ -98,7 +99,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if localKeyMonitor == nil {
             localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { [weak self] event in
-                if event.keyCode == 53, let self, self.viewModel.mode != .compact {
+                if event.keyCode == 53,
+                   let self,
+                   NSApp.keyWindow === self.panel,
+                   self.viewModel.mode != .compact {
                     self.viewModel.collapse()
                     return nil
                 }
